@@ -67,7 +67,7 @@ class BoltzmanSelectionTest {
     void shouldReturnRequestedNumberOfParents() {
         Individual<?>[] population = freshPopulation(100.0, 50.0, 10.0);
 
-        int[] parents = new BoltzmanSelection(1000.0)
+        int[] parents = new BoltzmannSelection(1000.0)
                 .selectParents(population, population.length, 100, MAX);
 
         assertEquals(100, parents.length);
@@ -77,7 +77,7 @@ class BoltzmanSelectionTest {
     void shouldReturnOnlyValidPopulationIndices() {
         Individual<?>[] population = freshPopulation(100.0, 50.0, 10.0);
 
-        int[] parents = new BoltzmanSelection(1000.0)
+        int[] parents = new BoltzmannSelection(1000.0)
                 .selectParents(population, population.length, 1000, MAX);
 
         for (int parent : parents) {
@@ -105,7 +105,7 @@ class BoltzmanSelectionTest {
             fitnessBefore[i] = population[i].getFitness();
         }
 
-        new BoltzmanSelection(1000.0)
+        new BoltzmannSelection(1000.0)
                 .selectParents(population, population.length, 500, MAX);
 
         assertSame(first, population[0]);
@@ -138,7 +138,7 @@ class BoltzmanSelectionTest {
          */
         Individual<?>[] population = freshPopulation(1000.0, 500.0, 100.0);
 
-        int[] selected = new BoltzmanSelection(1_000_000.0)
+        int[] selected = new BoltzmannSelection(1_000_000.0)
                 .selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
 
@@ -162,7 +162,7 @@ class BoltzmanSelectionTest {
          */
         Individual<?>[] population = freshPopulation(100.0, 50.0, 10.0);
 
-        int[] selected = new BoltzmanSelection(10.0)
+        int[] selected = new BoltzmannSelection(10.0)
                 .selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
 
@@ -183,7 +183,7 @@ class BoltzmanSelectionTest {
          */
         Individual<?>[] population = freshPopulation(10.0, 50.0, 100.0);
 
-        int[] selected = new BoltzmanSelection(10.0)
+        int[] selected = new BoltzmannSelection(10.0)
                 .selectParents(population, population.length, 10_000, MIN);
         int[] counts = countSelections(selected, population.length);
 
@@ -224,12 +224,12 @@ class BoltzmanSelectionTest {
         Individual<?>[] population = freshPopulation(1000.0, 500.0, 100.0);
 
         // Primeira chamada: T = T0 / 1 = 1000
-        BoltzmanSelection early = new BoltzmanSelection(1000.0);
+        BoltzmannSelection early = new BoltzmannSelection(1000.0);
         int[] earlySel = early.selectParents(population, population.length, 10_000, MAX);
         int earlyBest = countSelections(earlySel, population.length)[0];
 
         // Avança o contador em 4 chamadas; a chamada medida usa count=4 (T=200)
-        BoltzmanSelection late = new BoltzmanSelection(1000.0);
+        BoltzmannSelection late = new BoltzmannSelection(1000.0);
         for (int i = 0; i < 4; i++) {
             late.selectParents(population, population.length, 1, MAX);
         }
@@ -263,7 +263,7 @@ class BoltzmanSelectionTest {
          */
         Individual<?>[] population = freshPopulation(100.0, 50.0, 10.0);
 
-        int[] selected = new BoltzmanSelection(100.0)
+        int[] selected = new BoltzmannSelection(100.0)
                 .selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
 
@@ -277,7 +277,7 @@ class BoltzmanSelectionTest {
     void shouldFavorLowerFitnessInMinimization() {
         Individual<?>[] population = freshPopulation(10.0, 50.0, 100.0);
 
-        int[] selected = new BoltzmanSelection(100.0)
+        int[] selected = new BoltzmannSelection(100.0)
                 .selectParents(population, population.length, 10_000, MIN);
         int[] counts = countSelections(selected, population.length);
 
@@ -302,7 +302,7 @@ class BoltzmanSelectionTest {
          */
         Individual<?>[] population = freshPopulation(-1.0, -5.0, -10.0);
 
-        int[] selected = new BoltzmanSelection(5.0)
+        int[] selected = new BoltzmannSelection(5.0)
                 .selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
 
@@ -323,7 +323,7 @@ class BoltzmanSelectionTest {
          */
         Individual<?>[] population = freshPopulation(-10.0, -5.0, -1.0);
 
-        int[] selected = new BoltzmanSelection(5.0)
+        int[] selected = new BoltzmannSelection(5.0)
                 .selectParents(population, population.length, 10_000, MIN);
         int[] counts = countSelections(selected, population.length);
 
@@ -349,7 +349,7 @@ class BoltzmanSelectionTest {
          */
         Individual<?>[] population = freshPopulation(50.0, 50.0, 50.0);
 
-        int[] selected = new BoltzmanSelection(0.001)
+        int[] selected = new BoltzmannSelection(0.001)
                 .selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
 
@@ -374,7 +374,7 @@ class BoltzmanSelectionTest {
          */
         Individual<?>[] population = freshPopulation(1e10, 1.0, 1.0);
 
-        int[] selected = new BoltzmanSelection(1.0)
+        int[] selected = new BoltzmannSelection(1.0)
                 .selectParents(population, population.length, 1000, MAX);
 
         for (int idx : selected) {

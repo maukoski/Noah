@@ -20,7 +20,7 @@ import java.util.Random;
  *
  * @author MAUKOSKI, W. X.
  */
-public class BoltzmanSelection implements SelectionStrategy {
+public class BoltzmannSelection implements SelectionStrategy {
 
     /** Generation counter used for the cooling schedule. */
     private int count;
@@ -34,7 +34,7 @@ public class BoltzmanSelection implements SelectionStrategy {
      *
      * @param initialTemperature the starting temperature value
      */
-    public BoltzmanSelection(double initialTemperature) {
+    public BoltzmannSelection(double initialTemperature) {
         this.count = 0;
         this.initialTemperature = initialTemperature;
     }

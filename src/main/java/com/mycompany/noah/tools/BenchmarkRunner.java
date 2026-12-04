@@ -2,7 +2,7 @@ package com.mycompany.noah.tools;
 
 import com.mycompany.noah.core.Agent;
 import com.mycompany.noah.core.Individual;
-import com.mycompany.noah.core.selection.BoltzmanSelection;
+import com.mycompany.noah.core.selection.BoltzmannSelection;
 import com.mycompany.noah.core.selection.ProbabilisticTournamentSelection;
 import com.mycompany.noah.core.selection.SelectionStrategy;
 import com.mycompany.noah.core.selection.StochasticUniversalSamplingSelection;
@@ -239,7 +239,7 @@ public class BenchmarkRunner {
         double[] errors = new double[epoch];
         int[] generations = new int[epoch];
 
-        SelectionStrategy selection = new BoltzmanSelection(initialtemperature);
+        SelectionStrategy selection = new BoltzmannSelection(initialtemperature);
         for (int i = 0; i < epoch; i++) {
             Agent a = populationReset(selection);
             a.run(optimizationMode, selection);
