@@ -313,6 +313,22 @@ class AgentTest {
         assertEquals(10.0, agent.getBest().getIndividual().getFitness(), 0.001);
         assertEquals(0, agent.getBest().getGeneration());
     }
+    
+    @Test
+void runShouldRecordLowerFitnessAndItsGenerationInMinimization() {
+    Individual<?>[] initial = freshPopulation(10.0, 12.0);
+    Individual<?>[] improved = freshPopulation(3.0, 8.0);
+    Individual<?>[] worse = freshPopulation(7.0, 9.0);
+
+    ScriptedSelection selection = new ScriptedSelection(improved, worse);
+    Agent<TestIndividual> agent = new Agent<>(initial.length, 3, 2, initial);
+
+    agent.run(Agent.MINIMIZATION, selection);
+
+    assertSame(improved[0], agent.getBest().getIndividual());
+    assertEquals(3.0, agent.getBest().getIndividual().getFitness());
+    assertEquals(1, agent.getBest().getGeneration());
+}
 
     @Test
     void runShouldResetBestOnEachCall() {

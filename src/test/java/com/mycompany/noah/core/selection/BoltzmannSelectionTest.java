@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class BoltzmanSelectionTest {
+class BoltzmannSelectionTest {
 
     private static final String MAX = "MAXIMIZATION";
     private static final String MIN = "MINIMIZATION";
@@ -150,6 +150,18 @@ class BoltzmanSelectionTest {
             );
         }
     }
+    
+    @Test
+void extremeFitnessValuesShouldBothRemainSelectableInMinimization() {
+    Individual<?>[] population = freshPopulation(1000.0, 2000.0);
+
+    int[] parents = new BoltzmannSelection(1.0)
+            .selectParents(population, population.length, 1000, MIN);
+
+    int[] counts = countSelections(parents, population.length);
+    assertTrue(counts[0] > 0);
+    assertTrue(counts[1] > 0);
+}
 
     @Test
     void lowTemperatureShouldStronglyFavorBestInMaximization() {
