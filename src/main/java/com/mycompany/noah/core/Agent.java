@@ -226,60 +226,6 @@ public class Agent<T extends Individual<?>> {
     }
 
     /**
-     * Performs linear ranking selection to generate a new generation.
-     * <p>
-     * The population must be sorted beforehand (best individual at index 0).
-     * Each individual receives a weight proportional to its rank position: the
-     * best receives the highest weight, the worst the lowest, following a
-     * decreasing linear distribution. Then, {@code newIndividuasl / 2} parent
-     * pairs are drawn with probability proportional to these weights and
-     * replaced by the children generated via crossover.
-     * </p>
-     *
-     * @param newIndividuasl total number of individuals to be replaced (must be
-     * even). Corresponds to the number of selected parents (each pair produces
-     * two children that replace the parents).
-     */
-    public void ranking(int newIndividuasl) {
-        double[] ranking = new double[this.population.length];
-
-        int n = (((1 + this.population.length) * this.population.length) / 2);
-
-        for (int i = 0; i < ranking.length; i++) {
-            ranking[i] = (this.populationSize - i);
-        }
-
-        Random r = new Random();
-
-        for (int j = 0; j < newIndividuasl / 2; j++) {
-
-            double fatherSelectedIndex = r.nextInt(n);
-            double motherSelectedIndex = r.nextInt(n);
-
-            Individual father;
-
-            int fatherIndex = 0;
-            while (fatherSelectedIndex > 0) {
-                fatherSelectedIndex -= ranking[fatherIndex];
-                fatherIndex++;
-            }
-
-            father = population[fatherIndex];
-
-            int MotherIndex = 0;
-            while (motherSelectedIndex > 0) {
-                motherSelectedIndex -= ranking[MotherIndex];
-                MotherIndex++;
-            }
-
-            Individual[] children = father.crossover(this.population[MotherIndex]);
-
-            population[fatherIndex] = children[0];
-            population[MotherIndex] = children[1];
-        }
-    }
-
-    /**
      * Resets the agent to its initial state by creating a new population,
      * clearing the fitness history, and removing the previously stored best
      * individual.
