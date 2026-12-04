@@ -18,25 +18,25 @@ public abstract class Individual<T> implements Comparable<Individual<T>> {
 
     private T genotype; // The genotype of the individual, which can be any type
     private double fitness; // The fitness score of the individual
-    private double mutationTax; // The mutation rate (typically between 0 and 1)
+    private double mutationRate; // The mutation rate (typically between 0 and 1)
 
     /**
      * Constructs an Individual with the specified mutation tax.
      *
-     * @param mutationTax the mutation rate for this individual
+     * @param mutationRate the mutation rate for this individual
      */
-    public Individual(double mutationTax) {
-        this.mutationTax = mutationTax;
+    public Individual(double mutationRate) {
+        this.mutationRate = mutationRate;
     }
 
     /**
      * Constructs an Individual with a predetermined genotype and a mutation tax
      * @param genotype The genotype of the individual.
-     * @param mutationTax the mutation rate for this individual
+     * @param mutationRate the mutation rate for this individual
      */
-    public Individual(T genotype, double mutationTax) {
+    public Individual(T genotype, double mutationRate) {
         this.genotype = genotype;
-        this.mutationTax = mutationTax;
+        this.mutationRate = mutationRate;
     }
 
     /**
@@ -108,16 +108,16 @@ public abstract class Individual<T> implements Comparable<Individual<T>> {
      * @return the mutation rate (between 0 and 1)
      */
     public double getMutationTax() {
-        return mutationTax;
+        return mutationRate;
     }
 
     /**
      * Sets the mutation rate for this individual.
      *
-     * @param mutationTax the mutation rate (between 0 and 1)
+     * @param mutationRate the mutation rate (between 0 and 1)
      */
-    public void setMutationTax(double mutationTax) {
-        this.mutationTax = mutationTax;
+    public void setMutationTax(double mutationRate) {
+        this.mutationRate = mutationRate;
     }
 
     /**
