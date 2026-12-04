@@ -13,8 +13,8 @@ class ProbabilisticTournamentSelectionTest {
     /**
      * Individual mínimo para testes.
      * <p>
-     * Como esta classe de seleção NÃO aplica crossover, o crossover
-     * aqui é apenas um stub que devolve dois filhos fictícios.
+     * Como esta classe de seleção NÃO aplica crossover, o crossover aqui é
+     * apenas um stub que devolve dois filhos fictícios.
      */
     private static class TestIndividual extends Individual<Double> {
 
@@ -35,7 +35,7 @@ class ProbabilisticTournamentSelectionTest {
 
         @Override
         public Individual[] crossover(Individual parent) {
-            return new Individual[] { this, parent };
+            return new Individual[]{this, parent};
         }
 
         private void setFitnessForTest(double fitness) {
@@ -54,7 +54,6 @@ class ProbabilisticTournamentSelectionTest {
     // -------------------------------------------------------------------------
     // Testes determinísticos
     // -------------------------------------------------------------------------
-
     @Test
     void shouldRejectPBelowZero() {
         assertThrows(
@@ -80,13 +79,13 @@ class ProbabilisticTournamentSelectionTest {
     @Test
     void shouldReturnRequestedNumberOfParents() {
         Individual<?>[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
         };
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 0.75);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 0.75);
 
         int[] parents = selection.selectParents(population, population.length, 100, MAX);
 
@@ -96,13 +95,13 @@ class ProbabilisticTournamentSelectionTest {
     @Test
     void shouldReturnOnlyValidPopulationIndices() {
         Individual<?>[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
         };
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 0.75);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 0.75);
 
         int[] parents = selection.selectParents(population, population.length, 1000, MAX);
 
@@ -125,15 +124,15 @@ class ProbabilisticTournamentSelectionTest {
         Individual<?> second = new TestIndividual(50.0);
         Individual<?> third = new TestIndividual(10.0);
 
-        Individual<?>[] population = { first, second, third };
+        Individual<?>[] population = {first, second, third};
 
         double[] fitnessBefore = new double[population.length];
         for (int i = 0; i < population.length; i++) {
             fitnessBefore[i] = population[i].getFitness();
         }
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 0.75);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 0.75);
 
         selection.selectParents(population, population.length, 500, MAX);
 
@@ -166,17 +165,16 @@ class ProbabilisticTournamentSelectionTest {
     //
     // Usamos limiares frouxos para tolerar variabilidade amostral.
     // -------------------------------------------------------------------------
-
     @Test
     void pEqualsOneShouldBehaveLikeClassicTournamentInMaximization() {
         Individual<?>[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
         };
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 1.0);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 1.0);
 
         int[] selected = selection.selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
@@ -188,15 +186,32 @@ class ProbabilisticTournamentSelectionTest {
     }
 
     @Test
-    void pEqualsZeroShouldInvertSelectionInMaximization() {
+    void pEqualsOneShouldFavorLowerFitnessInMinimization() {
         Individual<?>[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(10.0),
+            new TestIndividual(100.0)
         };
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 0.0);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 1.0);
+
+        int[] selected = selection.selectParents(population, population.length, 10_000, MIN);
+        int[] counts = countSelections(selected, population.length);
+
+        assertTrue(counts[0] >= 7000 && counts[0] <= 8000,
+                "Expected about 7500 selections of the lower fitness, got " + counts[0]);
+    }
+
+    @Test
+    void pEqualsZeroShouldInvertSelectionInMaximization() {
+        Individual<?>[] population = {
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
+        };
+
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 0.0);
 
         int[] selected = selection.selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
@@ -224,13 +239,13 @@ class ProbabilisticTournamentSelectionTest {
          * crescentemente. p=0 deve favorecer o PIOR (maior fitness = 100).
          */
         Individual<?>[] population = {
-                new TestIndividual(10.0),
-                new TestIndividual(50.0),
-                new TestIndividual(100.0)
+            new TestIndividual(10.0),
+            new TestIndividual(50.0),
+            new TestIndividual(100.0)
         };
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 0.0);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 0.0);
 
         int[] selected = selection.selectParents(population, population.length, 10_000, MIN);
         int[] counts = countSelections(selected, population.length);
@@ -259,13 +274,13 @@ class ProbabilisticTournamentSelectionTest {
          * Banda [2800, 3866] ≈ ±2.5 sigma.
          */
         Individual<?>[] population = {
-                new TestIndividual(1000.0),
-                new TestIndividual(50.0),
-                new TestIndividual(1.0)
+            new TestIndividual(1000.0),
+            new TestIndividual(50.0),
+            new TestIndividual(1.0)
         };
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 0.5);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 0.5);
 
         int[] selected = selection.selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
@@ -274,7 +289,7 @@ class ProbabilisticTournamentSelectionTest {
             assertTrue(
                     c > 2800 && c < 3866,
                     "Distribuição uniforme esperada; counts=" + counts[0] + ", "
-                            + counts[1] + ", " + counts[2]
+                    + counts[1] + ", " + counts[2]
             );
         }
     }
@@ -291,9 +306,9 @@ class ProbabilisticTournamentSelectionTest {
          * do meio ganharia mais ou menos que 1/3 conforme p.
          */
         Individual<?>[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
         };
 
         int[] countsLowP = countSelections(
@@ -329,13 +344,13 @@ class ProbabilisticTournamentSelectionTest {
          * Melhor = menos negativo (-1), pior = mais negativo (-10).
          */
         Individual<?>[] population = {
-                new TestIndividual(-1.0),
-                new TestIndividual(-5.0),
-                new TestIndividual(-10.0)
+            new TestIndividual(-1.0),
+            new TestIndividual(-5.0),
+            new TestIndividual(-10.0)
         };
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 1.0);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 1.0);
 
         int[] selected = selection.selectParents(population, population.length, 10_000, MAX);
         int[] counts = countSelections(selected, population.length);
@@ -354,13 +369,13 @@ class ProbabilisticTournamentSelectionTest {
          * Com p=0, o pior (C = -1) deve ser o mais selecionado.
          */
         Individual<?>[] population = {
-                new TestIndividual(-10.0),
-                new TestIndividual(-5.0),
-                new TestIndividual(-1.0)
+            new TestIndividual(-10.0),
+            new TestIndividual(-5.0),
+            new TestIndividual(-1.0)
         };
 
-        ProbabilisticTournamentSelection selection =
-                new ProbabilisticTournamentSelection(2, 0.0);
+        ProbabilisticTournamentSelection selection
+                = new ProbabilisticTournamentSelection(2, 0.0);
 
         int[] selected = selection.selectParents(population, population.length, 10_000, MIN);
         int[] counts = countSelections(selected, population.length);
@@ -387,9 +402,9 @@ class ProbabilisticTournamentSelectionTest {
          * a uniformidade não depende de p.
          */
         Individual<?>[] population = {
-                new TestIndividual(1000.0),
-                new TestIndividual(50.0),
-                new TestIndividual(1.0)
+            new TestIndividual(1000.0),
+            new TestIndividual(50.0),
+            new TestIndividual(1.0)
         };
 
         int[] countsP0 = countSelections(
@@ -408,12 +423,12 @@ class ProbabilisticTournamentSelectionTest {
             assertTrue(
                     countsP0[i] > 2500 && countsP0[i] < 4200,
                     "p=0, tournamentSize=1 deveria ser uniforme. counts="
-                            + countsP0[0] + ", " + countsP0[1] + ", " + countsP0[2]
+                    + countsP0[0] + ", " + countsP0[1] + ", " + countsP0[2]
             );
             assertTrue(
                     countsP1[i] > 2500 && countsP1[i] < 4200,
                     "p=1, tournamentSize=1 deveria ser uniforme. counts="
-                            + countsP1[0] + ", " + countsP1[1] + ", " + countsP1[2]
+                    + countsP1[0] + ", " + countsP1[1] + ", " + countsP1[2]
             );
         }
     }
