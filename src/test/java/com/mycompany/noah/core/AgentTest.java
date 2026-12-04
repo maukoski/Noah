@@ -9,6 +9,18 @@ import java.util.Iterator;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
+import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
+import java.util.List;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+
+import org.knowm.xchart.XChartPanel;
+import org.knowm.xchart.XYChart;
+import org.knowm.xchart.XYSeries;
+
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class AgentTest {
@@ -16,9 +28,9 @@ class AgentTest {
     /**
      * Individual mínimo para testes.
      * <p>
-     * O crossover devolve referências idênticas para os pais, o que faz
-     * a população permanecer com os mesmos indivíduos após a substituição.
-     * Bom para testes de smoke onde só interessa que nada exploda.
+     * O crossover devolve referências idênticas para os pais, o que faz a
+     * população permanecer com os mesmos indivíduos após a substituição. Bom
+     * para testes de smoke onde só interessa que nada exploda.
      */
     private static class TestIndividual extends Individual<Double> {
 
@@ -39,7 +51,7 @@ class AgentTest {
 
         @Override
         public Individual[] crossover(Individual parent) {
-            return new Individual[] { this, parent };
+            return new Individual[]{this, parent};
         }
 
         private void setFitnessForTest(double fitness) {
@@ -56,8 +68,8 @@ class AgentTest {
     }
 
     /**
-     * SelectionStrategy que apenas grava as chamadas feitas pelo Agent
-     * e devolve a mesma população (não altera nada).
+     * SelectionStrategy que apenas grava as chamadas feitas pelo Agent e
+     * devolve a mesma população (não altera nada).
      */
     private static class RecordingSelection implements SelectionStrategy {
 
@@ -68,13 +80,13 @@ class AgentTest {
 
         @Override
         public int[] selectParents(Individual<?>[] population, int popSize,
-                                   int numParents, String optimizationMode) {
+                int numParents, String optimizationMode) {
             return new int[0];
         }
 
         @Override
         public Individual<?>[] evolvePopulation(Individual<?>[] population,
-                                                int numParents, String optimizationMode) {
+                int numParents, String optimizationMode) {
             callCount++;
             lastNumParents = numParents;
             lastOptimizationMode = optimizationMode;
@@ -98,13 +110,13 @@ class AgentTest {
 
         @Override
         public int[] selectParents(Individual<?>[] population, int popSize,
-                                   int numParents, String optimizationMode) {
+                int numParents, String optimizationMode) {
             return new int[0];
         }
 
         @Override
         public Individual<?>[] evolvePopulation(Individual<?>[] population,
-                                                int numParents, String optimizationMode) {
+                int numParents, String optimizationMode) {
             callCount++;
             if (script.hasNext()) {
                 return script.next();
@@ -116,7 +128,6 @@ class AgentTest {
     // -------------------------------------------------------------------------
     // Construtores e getters
     // -------------------------------------------------------------------------
-
     @Test
     void supplierConstructorShouldPopulateWithRequestedSize() {
         AtomicInteger counter = new AtomicInteger(0);
@@ -166,7 +177,6 @@ class AgentTest {
     // -------------------------------------------------------------------------
     // run() — comportamento determinístico
     // -------------------------------------------------------------------------
-
     @Test
     void runShouldCallEvolvePopulationOncePerEpoch() {
         Individual[] population = freshPopulation(10.0, 20.0, 30.0);
@@ -246,7 +256,6 @@ class AgentTest {
     // -------------------------------------------------------------------------
     // run() — best-so-far
     // -------------------------------------------------------------------------
-
     @Test
     void runShouldFindBestIndividualForMaximization() {
         Individual[] population = freshPopulation(10.0, 50.0, 100.0, 30.0);
@@ -282,9 +291,9 @@ class AgentTest {
          *
          * O best deve ficar em 200, na geração 1.
          */
-        Individual<?>[] gen0 = { new TestIndividual(100.0) };
-        Individual<?>[] gen1 = { new TestIndividual(200.0) };
-        Individual<?>[] gen2 = { new TestIndividual(150.0) };
+        Individual<?>[] gen0 = {new TestIndividual(100.0)};
+        Individual<?>[] gen1 = {new TestIndividual(200.0)};
+        Individual<?>[] gen2 = {new TestIndividual(150.0)};
 
         ScriptedSelection selection = new ScriptedSelection(gen1, gen2);
         Agent agent = new Agent(1, 3, 2, (Individual[]) gen0);
@@ -301,9 +310,9 @@ class AgentTest {
          * Todos os fitness pioram a cada geração — o best inicial
          * permanece inalterado.
          */
-        Individual<?>[] gen0 = { new TestIndividual(10.0) };
-        Individual<?>[] gen1 = { new TestIndividual(50.0) };
-        Individual<?>[] gen2 = { new TestIndividual(100.0) };
+        Individual<?>[] gen0 = {new TestIndividual(10.0)};
+        Individual<?>[] gen1 = {new TestIndividual(50.0)};
+        Individual<?>[] gen2 = {new TestIndividual(100.0)};
 
         ScriptedSelection selection = new ScriptedSelection(gen1, gen2);
         Agent agent = new Agent(1, 3, 2, (Individual[]) gen0);
@@ -313,22 +322,22 @@ class AgentTest {
         assertEquals(10.0, agent.getBest().getIndividual().getFitness(), 0.001);
         assertEquals(0, agent.getBest().getGeneration());
     }
-    
+
     @Test
-void runShouldRecordLowerFitnessAndItsGenerationInMinimization() {
-    Individual<?>[] initial = freshPopulation(10.0, 12.0);
-    Individual<?>[] improved = freshPopulation(3.0, 8.0);
-    Individual<?>[] worse = freshPopulation(7.0, 9.0);
+    void runShouldRecordLowerFitnessAndItsGenerationInMinimization() {
+        Individual<?>[] initial = freshPopulation(10.0, 12.0);
+        Individual<?>[] improved = freshPopulation(3.0, 8.0);
+        Individual<?>[] worse = freshPopulation(7.0, 9.0);
 
-    ScriptedSelection selection = new ScriptedSelection(improved, worse);
-    Agent<TestIndividual> agent = new Agent<>(initial.length, 3, 2, initial);
+        ScriptedSelection selection = new ScriptedSelection(improved, worse);
+        Agent<TestIndividual> agent = new Agent<>(initial.length, 3, 2, initial);
 
-    agent.run(Agent.MINIMIZATION, selection);
+        agent.run(Agent.MINIMIZATION, selection);
 
-    assertSame(improved[0], agent.getBest().getIndividual());
-    assertEquals(3.0, agent.getBest().getIndividual().getFitness());
-    assertEquals(1, agent.getBest().getGeneration());
-}
+        assertSame(improved[0], agent.getBest().getIndividual());
+        assertEquals(3.0, agent.getBest().getIndividual().getFitness());
+        assertEquals(1, agent.getBest().getGeneration());
+    }
 
     @Test
     void runShouldResetBestOnEachCall() {
@@ -354,7 +363,6 @@ void runShouldRecordLowerFitnessAndItsGenerationInMinimization() {
     // -------------------------------------------------------------------------
     // reset()
     // -------------------------------------------------------------------------
-
     @Test
     void resetShouldRecreatePopulationWhenSupplierWasProvided() {
         AtomicInteger counter = new AtomicInteger(0);
@@ -389,7 +397,6 @@ void runShouldRecordLowerFitnessAndItsGenerationInMinimization() {
     // -------------------------------------------------------------------------
     // Teste de integração leve
     // -------------------------------------------------------------------------
-
     @Test
     void runShouldWorkEndToEndWithRealSelectionStrategy() {
         /*
@@ -410,7 +417,6 @@ void runShouldRecordLowerFitnessAndItsGenerationInMinimization() {
     // -------------------------------------------------------------------------
     // Constantes públicas
     // -------------------------------------------------------------------------
-
     @Test
     void publicConstantsShouldHaveExpectedValues() {
         assertEquals("MINIMIZATION", Agent.MINIMIZATION);
@@ -418,5 +424,49 @@ void runShouldRecordLowerFitnessAndItsGenerationInMinimization() {
         assertEquals("TOURNAMENT", Agent.TOURNAMENT);
         assertEquals("ROULETTE", Agent.ROULETTE);
         assertEquals("RANKING", Agent.RANKING);
+    }
+
+    @Test
+    void plotFitnessHistoryShouldDisplayBestFitnessForEachGeneration() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "A graphical display is required");
+
+        Agent<TestIndividual> agent = new Agent<>(2, 3, 2, freshPopulation(10.0, 12.0));
+        agent.run(Agent.MINIMIZATION, new ScriptedSelection(
+                freshPopulation(3.0, 8.0),
+                freshPopulation(7.0, 9.0)));
+
+        SwingUtilities.invokeAndWait(() -> {
+            List<Frame> previousFrames = Arrays.asList(Frame.getFrames());
+            try {
+                agent.plotFitnessHistory();
+
+                JFrame frame = Arrays.stream(Frame.getFrames())
+                        .filter(f -> !previousFrames.contains(f) && f instanceof JFrame)
+                        .map(JFrame.class::cast)
+                        .filter(f -> "Fitness Plot".equals(f.getTitle()))
+                        .findFirst()
+                        .orElseThrow();
+
+                assertTrue(frame.isShowing());
+
+                XChartPanel<?> panel = assertInstanceOf(
+                        XChartPanel.class, frame.getContentPane().getComponent(0));
+                XYChart chart = assertInstanceOf(XYChart.class, panel.getChart());
+
+                assertEquals("Generation", chart.getXAxisTitle());
+                assertEquals("Fitness", chart.getYAxisTitle());
+
+                XYSeries series = chart.getSeriesMap().get("Best Fitness");
+                assertNotNull(series);
+                assertArrayEquals(new double[]{0, 1, 2}, series.getXData());
+                assertArrayEquals(new double[]{10, 3, 3}, series.getYData());
+            } finally {
+                for (Frame frame : Frame.getFrames()) {
+                    if (!previousFrames.contains(frame)) {
+                        frame.dispose();
+                    }
+                }
+            }
+        });
     }
 }

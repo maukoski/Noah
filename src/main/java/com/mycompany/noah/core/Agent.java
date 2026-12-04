@@ -198,8 +198,8 @@ public class Agent<T extends Individual<?>> {
                 }
 
                 default -> {
-                    System.out.println("Please, select a valid optimization method (MINIMIZATION or MAXIMIZATION).");
-                    System.exit(0);
+                    throw new IllegalArgumentException("Illgeal optimization mode selected");
+                    
                 }
             }
 
