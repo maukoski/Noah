@@ -13,9 +13,9 @@ class RankingSelectionTest {
     /**
      * Individual mínimo para testes.
      * <p>
-     * O crossover devolve novos indivíduos com o mesmo fitness dos pais,
-     * para que a distribuição de ranks da população se mantenha estável
-     * ao longo do loop de seleção. Isso isola o comportamento do
+     * O crossover devolve novos indivíduos com o mesmo fitness dos pais, para
+     * que a distribuição de ranks da população se mantenha estável ao longo do
+     * loop de seleção. Isso isola o comportamento do
      * {@link RankingSelection#selectParents} da implementação real de
      * crossover.
      */
@@ -40,9 +40,9 @@ class RankingSelectionTest {
         public Individual[] crossover(Individual parent) {
             double f1 = this.getFitness();
             double f2 = parent.getFitness();
-            return new Individual[] {
-                    new TestIndividual(f1),
-                    new TestIndividual(f2)
+            return new Individual[]{
+                new TestIndividual(f1),
+                new TestIndividual(f2)
             };
         }
 
@@ -62,13 +62,12 @@ class RankingSelectionTest {
     // -------------------------------------------------------------------------
     // Testes determinísticos
     // -------------------------------------------------------------------------
-
     @Test
     void shouldReturnRequestedNumberOfParents() {
         Individual[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
         };
 
         RankingSelection selection = new RankingSelection();
@@ -86,9 +85,9 @@ class RankingSelectionTest {
     @Test
     void shouldReturnOnlyValidPopulationIndices() {
         Individual[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
         };
 
         RankingSelection selection = new RankingSelection();
@@ -109,29 +108,44 @@ class RankingSelectionTest {
     }
 
     @Test
-    void shouldKeepPopulationSizeAndArrayIdentity() {
-        /*
-         * O RankingSelection aplica crossover na população (por design),
-         * então não podemos exigir que ela fique inalterada. Mas podemos
-         * garantir que o array original continua sendo usado e mantém o
-         * mesmo tamanho.
-         */
-        Individual[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+    void selectParentsShouldLeavePopulationUnchanged() {
+        Individual<?>[] population = {
+            new TestIndividual(10.0),
+            new TestIndividual(5.0)
         };
+        Individual<?>[] original = population.clone();
 
-        int sizeBefore = population.length;
+        new RankingSelection().selectParents(population, population.length, 4, MAX);
 
-        RankingSelection selection = new RankingSelection();
-        selection.selectParents(population, population.length, 100, MAX);
-
-        assertEquals(sizeBefore, population.length);
-
-        for (Individual<?> individual : population) {
-            assertNotNull(individual);
+        for (int i = 0; i < population.length; i++) {
+            assertSame(original[i], population[i]);
         }
+    }
+
+    @Test
+    void evolvePopulationShouldCrossEachPairOnce() {
+        class CountingIndividual extends TestIndividual {
+
+            int crossovers;
+
+            CountingIndividual() {
+                super(10.0);
+            }
+
+            @Override
+            public Individual[] crossover(Individual parent) {
+                crossovers++;
+                return new Individual[]{this, parent};
+            }
+        }
+
+        CountingIndividual first = new CountingIndividual();
+        CountingIndividual second = new CountingIndividual();
+        Individual<?>[] population = {first, second};
+
+        new RankingSelection().evolvePopulation(population, 4, MAX);
+
+        assertEquals(2, first.crossovers + second.crossovers);
     }
 
     // -------------------------------------------------------------------------
@@ -153,7 +167,6 @@ class RankingSelectionTest {
     //
     // Como a seleção é estocástica, usamos limiares frouxos.
     // -------------------------------------------------------------------------
-
     @Test
     void shouldFavorHigherRanksInMaximization() {
         /*
@@ -161,9 +174,9 @@ class RankingSelectionTest {
          * O rank, e não o fitness absoluto, define o peso.
          */
         Individual[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
         };
 
         RankingSelection selection = new RankingSelection();
@@ -206,9 +219,9 @@ class RankingSelectionTest {
          * Portanto o resultado esperado é o mesmo do teste de maximização.
          */
         Individual[] population = {
-                new TestIndividual(10.0),
-                new TestIndividual(50.0),
-                new TestIndividual(100.0)
+            new TestIndividual(10.0),
+            new TestIndividual(50.0),
+            new TestIndividual(100.0)
         };
 
         RankingSelection selection = new RankingSelection();
@@ -250,9 +263,9 @@ class RankingSelectionTest {
          * deve ser idêntico aos testes com fitness positivos.
          */
         Individual[] population = {
-                new TestIndividual(-1.0),
-                new TestIndividual(-5.0),
-                new TestIndividual(-10.0)
+            new TestIndividual(-1.0),
+            new TestIndividual(-5.0),
+            new TestIndividual(-10.0)
         };
 
         RankingSelection selection = new RankingSelection();
@@ -294,9 +307,9 @@ class RankingSelectionTest {
          * ordenados crescentemente (minimização).
          */
         Individual[] population = {
-                new TestIndividual(-10.0),
-                new TestIndividual(-5.0),
-                new TestIndividual(-1.0)
+            new TestIndividual(-10.0),
+            new TestIndividual(-5.0),
+            new TestIndividual(-1.0)
         };
 
         RankingSelection selection = new RankingSelection();
@@ -340,9 +353,9 @@ class RankingSelectionTest {
          * silenciosa do modo de otimização.
          */
         Individual[] population = {
-                new TestIndividual(100.0),
-                new TestIndividual(50.0),
-                new TestIndividual(10.0)
+            new TestIndividual(100.0),
+            new TestIndividual(50.0),
+            new TestIndividual(10.0)
         };
 
         RankingSelection selection = new RankingSelection();
