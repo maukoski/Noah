@@ -469,4 +469,15 @@ class AgentTest {
             }
         });
     }
+
+    @Test
+    void runShouldRejectInvalidOptimizationMode() {
+        Agent<TestIndividual> agent = new Agent<>(2, 1, 2, freshPopulation(10.0, 12.0));
+        RecordingSelection selection = new RecordingSelection();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> agent.run("INVALID", selection));
+
+        assertEquals(0, selection.callCount);
+    }
 }
