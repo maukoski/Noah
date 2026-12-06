@@ -4,333 +4,539 @@ import com.mycompany.noah.core.Agent;
 import com.mycompany.noah.core.Individual;
 import com.mycompany.noah.core.selection.BoltzmannSelection;
 import com.mycompany.noah.core.selection.ProbabilisticTournamentSelection;
-import com.mycompany.noah.core.selection.SelectionStrategy;
-import com.mycompany.noah.core.selection.StochasticUniversalSamplingSelection;
-import com.mycompany.noah.core.selection.TruncationSelection;
 import com.mycompany.noah.core.selection.RankingSelection;
 import com.mycompany.noah.core.selection.RouletteSelection;
+import com.mycompany.noah.core.selection.SelectionStrategy;
+import com.mycompany.noah.core.selection.StochasticUniversalSamplingSelection;
 import com.mycompany.noah.core.selection.TournamentSelection;
+import com.mycompany.noah.core.selection.TruncationSelection;
+
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
- * Utility class for benchmarking different selection strategies in the genetic
- * algorithm framework.
+ * Benchmarks the seven built-in parent selection strategies.
+ *
  * <p>
- * {@code BenchmarkRunner} runs multiple independent trials (epochs) for each
- * available selection strategy and collects statistics on the error (distance
- * from the known perfect fitness) and the number of generations needed to find
- * the best solution. This allows for comparative analysis of the performance
- * and convergence behavior of different selection methods.
- * </p>
- * <p>
- * The following selection strategies are benchmarked:
- * <ul>
- * <li>Roulette (fitness proportionate)</li>
- * <li>Ranking</li>
- * <li>Tournament</li>
- * <li>Truncation</li>
- * <li>Stochastic Universal Sampling (SUS)</li>
- * <li>Probabilistic Tournament</li>
- * <li>Boltzmann</li>
- * </ul>
+ * The paired benchmark generates one initial population per repetition. Each
+ * strategy receives an independent copy of that population and starts with a
+ * newly constructed selection strategy.</p>
  *
  * @author MAUKOSKI, W. X.
  */
 public class BenchmarkRunner {
 
     /**
-     * Creates a new instace of BenchmarkRunner
-     *
+     * Creates a benchmark runner.
      */
     public BenchmarkRunner() {
     }
 
     /**
-     * Supplier for creating new individual instances.
-     */
-    private static Supplier<Individual> individualSupplier;
-
-    /**
-     * Size of the population for each trial.
-     */
-    private static int populationSize;
-
-    /**
-     * Maximum number of generations per trial.
-     */
-    private static int maxGenerations;
-
-    /**
-     * Number of individuals to replace per generation.
-     */
-    private static int numReplacements;
-
-    /**
-     * Runs the complete benchmark suite, evaluating all available selection
-     * strategies over multiple independent trials.
+     * Result of running one selection strategy in one repetition.
      *
-     * @param a the agent containing the configuration parameters
-     * @param perfectFitness the known optimal fitness value for error
-     * calculation
-     * @param epoch the number of independent trials to run per strategy
-     * @param optimizationMode {@code "MINIMIZATION"} or {@code "MAXIMIZATION"}
-     * @param tournamentSize the number of individuals per tournament (for
-     * tournament-based strategies)
-     * @param trunc the percentage of elite individuals (for truncation
-     * selection)
-     * @param probab the probability of selecting the best (for probabilistic
-     * tournament)
-     * @param initialTemperature the starting temperature (for Boltzmann
-     * selection)
+     * @param repetition repetition number, starting at one
+     * @param strategy selection strategy class name
+     * @param bestFitness best fitness observed during the run
+     * @param bestGeneration generation in which that fitness was first observed
+     * @param absoluteError absolute difference from the reference fitness
+     * @param success whether the absolute error was within the tolerance
      */
-    public static void evaluation(Agent a, double perfectFitness, int epoch, String optimizationMode,
-            int tournamentSize, int trunc, double probab, double initialTemperature) {
-        // Stores the original agent's parameters to create identical populations
-        individualSupplier = a.getIndividualSupplier();
-        populationSize = a.getPopulationSize();
-        maxGenerations = a.getEpoch();
-        numReplacements = a.getSizeSelection();
+    public record TrialResult(
+            int repetition,
+            String strategy,
+            double bestFitness,
+            int bestGeneration,
+            double absoluteError,
+            boolean success
+            ) {
 
-        rouleteEvaluation(perfectFitness, epoch, optimizationMode);
-        rankingEvaluation(perfectFitness, epoch, optimizationMode);
-        tournamentEvaluation(perfectFitness, epoch, optimizationMode, tournamentSize);
-        truncationEvaluation(perfectFitness, epoch, optimizationMode, trunc);
-        StochasticUniversalEvaluation(perfectFitness, epoch, optimizationMode);
-        ProbabilisticTournamentSelectionEvaluation(perfectFitness, epoch, optimizationMode, tournamentSize, probab);
-        BoltzmanEvaluation(perfectFitness, epoch, optimizationMode, initialTemperature);
     }
 
     /**
-     * Benchmarks the roulette wheel selection strategy.
+     * Runs all seven strategies on matched starting populations.
      *
-     * @param perfectFitness the known optimal fitness value
-     * @param epoch the number of independent trials
-     * @param optimizationMode {@code "MINIMIZATION"} or {@code "MAXIMIZATION"}
+     * <p>
+     * For each repetition, the individual factory creates a new initial
+     * population. The copier must return a new individual with the same
+     * genotype, fitness and configuration as the original. Mutable genotype
+     * data must be copied so that the strategies can evolve independently.</p>
+     *
+     * <p>
+     * Generation zero is the initial population. The success criterion is
+     * evaluated after the generation budget has been used.</p>
+     *
+     * @param <T> concrete individual type
+     * @param individualFactory creates a fresh individual
+     * @param copyIndividual creates an independent copy of an individual
+     * @param populationSize number of individuals in each population
+     * @param generations number of generations to produce
+     * @param parents selection size passed to the agent
+     * @param repetitions number of initial populations to generate
+     * @param mode optimization mode defined by {@link Agent}
+     * @param referenceFitness target fitness for the problem
+     * @param tolerance maximum absolute error counted as success
+     * @param tournamentSize number of tournament participants
+     * @param truncationPercent elite percentage used by truncation selection
+     * @param tournamentProbability probability used by probabilistic tournament
+     * @param initialTemperature initial temperature for Boltzmann selection
+     * @return results in repetition and strategy execution order
      */
-    private static void rouleteEvaluation(double perfectFitness, int epoch, String optimizationMode) {
-        double[] errors = new double[epoch];
-        int[] generations = new int[epoch];
-        SelectionStrategy selection = new RouletteSelection();
+    public static <T extends Individual<?>> List<TrialResult> evaluatePaired(
+            Supplier<T> individualFactory,
+            UnaryOperator<T> copyIndividual,
+            int populationSize,
+            int generations,
+            int parents,
+            int repetitions,
+            String mode,
+            double referenceFitness,
+            double tolerance,
+            int tournamentSize,
+            int truncationPercent,
+            double tournamentProbability,
+            double initialTemperature) {
 
-        for (int i = 0; i < epoch; i++) {
-            Agent a = populationReset(selection);
-            a.run(optimizationMode, selection);
-            recordStats(a, perfectFitness, i, errors, generations);
+        Objects.requireNonNull(individualFactory, "individualFactory");
+        Objects.requireNonNull(copyIndividual, "copyIndividual");
+
+        if (repetitions < 1 || populationSize < 1 || generations < 0) {
+            throw new IllegalArgumentException(
+                    "Expected positive repetition and population counts "
+                    + "and a nonnegative generation count.");
         }
-        showStats("ROULETTE", errors, generations);
-    }
 
-    /**
-     * Benchmarks the ranking selection strategy.
-     *
-     * @param perfectFitness the known optimal fitness value
-     * @param epoch the number of independent trials
-     * @param optimizationMode {@code "MINIMIZATION"} or {@code "MAXIMIZATION"}
-     */
-    private static void rankingEvaluation(double perfectFitness, int epoch, String optimizationMode) {
-        double[] errors = new double[epoch];
-        int[] generations = new int[epoch];
-
-        SelectionStrategy selection = new RankingSelection();
-        for (int i = 0; i < epoch; i++) {
-            Agent a = populationReset(selection);
-            a.run(optimizationMode, selection);
-            recordStats(a, perfectFitness, i, errors, generations);
+        if (!Agent.MINIMIZATION.equals(mode)
+                && !Agent.MAXIMIZATION.equals(mode)) {
+            throw new IllegalArgumentException(
+                    "Unknown optimization mode: " + mode);
         }
-        showStats("RANKING", errors, generations);
-    }
 
-    /**
-     * Benchmarks the tournament selection strategy.
-     *
-     * @param perfectFitness the known optimal fitness value
-     * @param epoch the number of independent trials
-     * @param optimizationMode {@code "MINIMIZATION"} or {@code "MAXIMIZATION"}
-     * @param tournamentSize the number of individuals per tournament
-     */
-    private static void tournamentEvaluation(double perfectFitness, int epoch, String optimizationMode, int tournamentSize) {
-        double[] errors = new double[epoch];
-        int[] generations = new int[epoch];
-
-        SelectionStrategy selection = new TournamentSelection(tournamentSize);
-        for (int i = 0; i < epoch; i++) {
-            Agent a = populationReset(selection);
-            a.run(optimizationMode, selection);
-            recordStats(a, perfectFitness, i, errors, generations);
+        if (!Double.isFinite(referenceFitness)
+                || !Double.isFinite(tolerance)
+                || tolerance < 0.0) {
+            throw new IllegalArgumentException(
+                    "Expected a finite reference fitness "
+                    + "and a finite, nonnegative tolerance.");
         }
-        showStats("TOURNAMENT", errors, generations);
-    }
 
-    /**
-     * Benchmarks the truncation selection strategy.
-     *
-     * @param perfectFitness the known optimal fitness value
-     * @param epoch the number of independent trials
-     * @param optimizationMode {@code "MINIMIZATION"} or {@code "MAXIMIZATION"}
-     * @param trunc the percentage of elite individuals to retain
-     */
-    private static void truncationEvaluation(double perfectFitness, int epoch, String optimizationMode, int trunc) {
-        double[] errors = new double[epoch];
-        int[] generations = new int[epoch];
+        List<Supplier<SelectionStrategy>> strategies = strategyFactories(
+                tournamentSize,
+                truncationPercent,
+                tournamentProbability,
+                initialTemperature
+        );
 
-        SelectionStrategy selection = new TruncationSelection(trunc);
-        for (int i = 0; i < epoch; i++) {
-            Agent a = populationReset(selection);
-            a.run(optimizationMode, selection);
-            recordStats(a, perfectFitness, i, errors, generations);
+        List<TrialResult> results = new ArrayList<>();
+
+        for (int index = 0; index < repetitions; index++) {
+            int repetition = index + 1;
+
+            // Generate the starting individuals once for this repetition.
+            List<T> initialPopulation = new ArrayList<>(populationSize);
+
+            for (int i = 0; i < populationSize; i++) {
+                T individual = Objects.requireNonNull(
+                        individualFactory.get(),
+                        "The individual factory returned null.");
+                initialPopulation.add(individual);
+            }
+
+            for (Supplier<SelectionStrategy> factory : strategies) {
+                // A new instance also resets strategy-specific state.
+                SelectionStrategy strategy = factory.get();
+
+                Individual<?>[] population = new Individual<?>[populationSize];
+
+                for (int i = 0; i < populationSize; i++) {
+                    T original = initialPopulation.get(i);
+                    T copy = Objects.requireNonNull(
+                            copyIndividual.apply(original),
+                            "The individual copier returned null.");
+
+                    if (copy == original) {
+                        throw new IllegalArgumentException(
+                                "The copier returned the original individual "
+                                + "at population index " + i);
+                    }
+
+                    population[i] = copy;
+                }
+
+                Agent<T> agent = new Agent<>(
+                        populationSize,
+                        generations,
+                        parents,
+                        strategy,
+                        population
+                );
+
+                agent.run(mode, strategy);
+
+                double bestFitness = agent.getBest().getIndividual().getFitness();
+                int bestGeneration = agent.getBest().getGeneration();
+
+                // Also examine the last population for Agent versions that
+                // update the best before producing the next generation.
+                // Strict comparison preserves the first generation on ties.
+                for (Individual<?> individual : agent.getPopulation()) {
+                    double fitness = individual.getFitness();
+                    boolean improved = Agent.MINIMIZATION.equals(mode)
+                            ? fitness < bestFitness
+                            : fitness > bestFitness;
+
+                    if (improved) {
+                        bestFitness = fitness;
+                        bestGeneration = generations;
+                    }
+                }
+
+                double absoluteError = Math.abs(bestFitness - referenceFitness);
+
+                TrialResult result = new TrialResult(
+                        repetition,
+                        strategy.getClass().getSimpleName(),
+                        bestFitness,
+                        bestGeneration,
+                        absoluteError,
+                        absoluteError <= tolerance
+                );
+
+                results.add(result);
+
+                System.out.printf(
+                        Locale.ROOT,
+                        "Run %d | %s | best=%.12g | generation=%d"
+                        + " | error=%.12g | success=%b%n",
+                        result.repetition(),
+                        result.strategy(),
+                        result.bestFitness(),
+                        result.bestGeneration(),
+                        result.absoluteError(),
+                        result.success()
+                );
+            }
         }
-        showStats("Truncation", errors, generations);
+
+        return List.copyOf(results);
     }
 
     /**
-     * Benchmarks the Stochastic Universal Sampling selection strategy.
-     *
-     * @param perfectFitness the known optimal fitness value
-     * @param epoch the number of independent trials
-     * @param optimizationMode {@code "MINIMIZATION"} or {@code "MAXIMIZATION"}
+     * Supplies a new selection strategy every time a factory is called.
      */
-    private static void StochasticUniversalEvaluation(double perfectFitness, int epoch, String optimizationMode) {
-        double[] errors = new double[epoch];
-        int[] generations = new int[epoch];
+    private static List<Supplier<SelectionStrategy>> strategyFactories(
+            int tournamentSize,
+            int truncationPercent,
+            double tournamentProbability,
+            double initialTemperature) {
 
-        SelectionStrategy selection = new StochasticUniversalSamplingSelection();
-        for (int i = 0; i < epoch; i++) {
-            Agent a = populationReset(selection);
-            a.run(optimizationMode, selection);
-            recordStats(a, perfectFitness, i, errors, generations);
+        return List.of(
+                RouletteSelection::new,
+                RankingSelection::new,
+                () -> new TournamentSelection(tournamentSize),
+                () -> new TruncationSelection(truncationPercent),
+                StochasticUniversalSamplingSelection::new,
+                () -> new ProbabilisticTournamentSelection(
+                        tournamentSize, tournamentProbability),
+                () -> new BoltzmannSelection(initialTemperature)
+        );
+    }
+
+    /**
+     * Runs the original benchmark, generating a fresh population for each
+     * strategy and trial and printing error and generation statistics.
+     *
+     * @param a agent supplying the individual factory and run configuration
+     * @param perfectFitness reference fitness used in error calculations
+     * @param epoch number of trials per strategy
+     * @param optimizationMode optimization mode defined by {@link Agent}
+     * @param tournamentSize number of tournament participants
+     * @param trunc elite percentage used by truncation selection
+     * @param probab probability used by probabilistic tournament
+     * @param initialTemperature initial temperature for Boltzmann selection
+     */
+    public static void evaluation(
+            Agent<?> a,
+            double perfectFitness,
+            int epoch,
+            String optimizationMode,
+            int tournamentSize,
+            int trunc,
+            double probab,
+            double initialTemperature) {
+
+        // Preserve the labels printed by the original benchmark.
+        String[] labels = {
+            "ROULETTE",
+            "RANKING",
+            "TOURNAMENT",
+            "Truncation",
+            "Stocastic",
+            "PROBABILISTIC TOURNAMENT",
+            "BOLTZMAN"
+        };
+
+        List<Supplier<SelectionStrategy>> strategies = strategyFactories(
+                tournamentSize, trunc, probab, initialTemperature);
+
+        for (int i = 0; i < strategies.size(); i++) {
+            runOriginalEvaluation(
+                    a,
+                    strategies.get(i).get(),
+                    labels[i],
+                    perfectFitness,
+                    epoch,
+                    optimizationMode
+            );
         }
-        showStats("Stocastic", errors, generations);
     }
 
     /**
-     * Benchmarks the probabilistic tournament selection strategy.
-     *
-     * @param perfectFitness the known optimal fitness value
-     * @param epoch the number of independent trials
-     * @param optimizationMode {@code "MINIMIZATION"} or {@code "MAXIMIZATION"}
-     * @param tournamentSize the number of individuals per tournament
-     * @param probab the probability of selecting the best individual
+     * Runs the original sequence of trials for one strategy.
      */
-    private static void ProbabilisticTournamentSelectionEvaluation(double perfectFitness, int epoch, String optimizationMode,
-            int tournamentSize, double probab) {
-        double[] errors = new double[epoch];
-        int[] generations = new int[epoch];
+    private static void runOriginalEvaluation(
+            Agent<?> configuration,
+            SelectionStrategy strategy,
+            String label,
+            double perfectFitness,
+            int repetitions,
+            String mode) {
 
-        SelectionStrategy selection = new ProbabilisticTournamentSelection(tournamentSize, probab);
-        for (int i = 0; i < epoch; i++) {
-            Agent a = populationReset(selection);
-            a.run(optimizationMode, selection);
-            recordStats(a, perfectFitness, i, errors, generations);
+        double[] errors = new double[repetitions];
+        int[] generations = new int[repetitions];
+
+        for (int i = 0; i < repetitions; i++) {
+            int populationSize = configuration.getPopulationSize();
+            Individual<?>[] population = new Individual<?>[populationSize];
+
+            for (int j = 0; j < populationSize; j++) {
+                population[j] = configuration.getIndividualSupplier().get();
+            }
+
+            Agent<?> agent = new Agent<>(
+                    populationSize,
+                    configuration.getEpoch(),
+                    configuration.getSizeSelection(),
+                    strategy,
+                    population
+            );
+
+            agent.run(mode, strategy);
+
+            double bestFitness = agent.getBest().getIndividual().getFitness();
+            errors[i] = Math.abs(bestFitness - perfectFitness);
+            generations[i] = agent.getBest().getGeneration();
+
+            System.out.printf(
+                    "Epoch: %d  generation: %d  Fitness: %f  Error: %f%n",
+                    i + 1, generations[i], bestFitness, errors[i]
+            );
         }
-        showStats("PROBABILISTIC TOURNAMENT", errors, generations);
+
+        showStats(label, errors, generations);
     }
 
     /**
-     * Benchmarks the Boltzmann selection strategy.
-     *
-     * @param perfectFitness the known optimal fitness value
-     * @param epoch the number of independent trials
-     * @param optimizationMode {@code "MINIMIZATION"} or {@code "MAXIMIZATION"}
-     * @param initialtemperature the starting temperature for the cooling
-     * schedule
+     * Prints the original error and generation summary.
      */
-    private static void BoltzmanEvaluation(double perfectFitness, int epoch, String optimizationMode, double initialtemperature) {
-        double[] errors = new double[epoch];
-        int[] generations = new int[epoch];
+    private static void showStats(
+            String methodName,
+            double[] errors,
+            int[] generations) {
 
-        SelectionStrategy selection = new BoltzmannSelection(initialtemperature);
-        for (int i = 0; i < epoch; i++) {
-            Agent a = populationReset(selection);
-            a.run(optimizationMode, selection);
-            recordStats(a, perfectFitness, i, errors, generations);
-        }
-        showStats("BOLTZMAN", errors, generations);
-    }
+        double averageError = Arrays.stream(errors).average().orElse(0.0);
+        double[] generationValues = Arrays.stream(generations)
+                .asDoubleStream()
+                .toArray();
+        double averageGeneration = Arrays.stream(generationValues)
+                .average()
+                .orElse(0.0);
 
-    /**
-     * Records the statistics for a single trial.
-     *
-     * @param a the agent after running the genetic algorithm
-     * @param perfectFitness the known optimal fitness value
-     * @param index the trial index
-     * @param errors array to store the fitness error for this trial
-     * @param generations array to store the generation count for this trial
-     */
-    private static void recordStats(Agent a, double perfectFitness, int index, double[] errors, int[] generations) {
-        double bestFitness = a.getBest().getIndividual().getFitness();
-        double error = Math.abs(bestFitness - perfectFitness);
-        int gen = a.getBest().getGeneration();
-        errors[index] = error;
-        generations[index] = gen;
-        System.out.printf("Epoch: %d  generation: %d  Fitness: %f  Error: %f%n",
-                index + 1, gen, bestFitness, error);
-    }
-
-    /**
-     * Displays summary statistics for a selection strategy.
-     *
-     * @param methodName the name of the selection strategy
-     * @param errors array of fitness errors from all trials
-     * @param generations array of generation counts from all trials
-     */
-    private static void showStats(String methodName, double[] errors, int[] generations) {
-        System.out.println("=====================================================================");
+        System.out.println(
+                "=====================================================================");
         System.out.println(">>> Statistics for " + methodName + " <<<");
 
-        double avgError = Arrays.stream(errors).average().orElse(0.0);
-        double stdError = calculateStdDev(errors, avgError);
+        System.out.printf(
+                "Average Error:      %.6f ± %.6f%n",
+                averageError,
+                sampleStandardDeviation(errors, averageError)
+        );
 
-        double avgGen = Arrays.stream(generations).average().orElse(0.0);
-        double stdGen = calculateStdDev(generations, avgGen);
+        System.out.printf(
+                "Average Generation: %.2f ± %.2f%n",
+                averageGeneration,
+                sampleStandardDeviation(generationValues, averageGeneration)
+        );
 
-        System.out.printf("Average Error:      %.6f ± %.6f%n", avgError, stdError);
-        System.out.printf("Average Generation: %.2f ± %.2f%n", avgGen, stdGen);
-        System.out.println("=====================================================================");
+        System.out.println(
+                "=====================================================================");
     }
 
     /**
-     * Calculates the sample standard deviation for an array of doubles.
-     *
-     * @param values the data array
-     * @param mean the pre-calculated mean of the values
-     * @return the sample standard deviation
+     * Calculates the sample standard deviation.
      */
-    private static double calculateStdDev(double[] values, double mean) {
-        double sumSq = 0.0;
-        for (double v : values) {
-            sumSq += Math.pow(v - mean, 2);
+    private static double sampleStandardDeviation(
+            double[] values,
+            double mean) {
+
+        double sumOfSquares = 0.0;
+
+        for (double value : values) {
+            double difference = value - mean;
+            sumOfSquares += difference * difference;
         }
-        return Math.sqrt(sumSq / (values.length - 1));
+
+        return Math.sqrt(sumOfSquares / (values.length - 1));
     }
 
     /**
-     * Calculates the sample standard deviation for an array of integers.
+     * Evaluates one selection strategy on one benchmark problem and prints the
+     * individual results and their summary.
      *
-     * @param values the data array
-     * @param mean the pre-calculated mean of the values
-     * @return the sample standard deviation
+     * <p>
+     * Each repetition starts with a freshly generated population and a new
+     * selection strategy instance. A run succeeds when its absolute error is
+     * less than or equal to the supplied tolerance.</p>
+     *
+     * @param <T> concrete individual type
+     * @param problemName name displayed in the console
+     * @param individualFactory creates a fresh individual for the problem
+     * @param strategyFactory creates a fresh strategy instance for each run
+     * @param populationSize number of individuals per population
+     * @param generations number of generations to produce
+     * @param selectionSize selection size passed to the agent
+     * @param repetitions number of independent runs
+     * @param mode optimization mode defined by Agent
+     * @param referenceFitness objective value used to calculate the error
+     * @param tolerance maximum absolute error accepted as success
+     * @return one result per repetition, in execution order
      */
-    private static double calculateStdDev(int[] values, double mean) {
-        double sumSq = 0.0;
-        for (int v : values) {
-            sumSq += Math.pow(v - mean, 2);
-        }
-        return Math.sqrt(sumSq / (values.length - 1));
-    }
+    public static <T extends Individual<?>> List<TrialResult> evaluateProblem(
+            String problemName,
+            Supplier<T> individualFactory,
+            Supplier<SelectionStrategy> strategyFactory,
+            int populationSize,
+            int generations,
+            int selectionSize,
+            int repetitions,
+            String mode,
+            double referenceFitness,
+            double tolerance) {
 
-    /**
-     * Creates a fresh population with newly generated individuals, resetting
-     * the agent to initial conditions for a new trial.
-     *
-     * @param selection the selection strategy to be used
-     * @return a new {@code Agent} instance with a fresh population
-     */
-    private static Agent populationReset(SelectionStrategy selection) {
-        Individual[] freshPop = new Individual[populationSize];
-        for (int i = 0; i < populationSize; i++) {
-            freshPop[i] = individualSupplier.get();
+        Objects.requireNonNull(problemName, "problemName");
+        Objects.requireNonNull(individualFactory, "individualFactory");
+        Objects.requireNonNull(strategyFactory, "strategyFactory");
+
+        if (populationSize < 1 || generations < 0 || repetitions < 1) {
+            throw new IllegalArgumentException(
+                    "Expected a positive population size and repetition count "
+                    + "and a nonnegative generation count.");
         }
-        return new Agent(populationSize, maxGenerations, numReplacements, selection, freshPop);
+
+        boolean minimize = Agent.MINIMIZATION.equals(mode);
+        if (!minimize && !Agent.MAXIMIZATION.equals(mode)) {
+            throw new IllegalArgumentException("Unknown optimization mode: " + mode);
+        }
+
+        if (!Double.isFinite(referenceFitness)
+                || !Double.isFinite(tolerance)
+                || tolerance < 0.0) {
+            throw new IllegalArgumentException(
+                    "Expected a finite reference fitness and a finite, "
+                    + "nonnegative tolerance.");
+        }
+
+        List<TrialResult> results = new ArrayList<>();
+        double[] fitnessValues = new double[repetitions];
+        int successes = 0;
+
+        System.out.printf(
+                Locale.ROOT,
+                "%n%s | mode=%s | population=%d | generations=%d"
+                + " | selection size=%d | repetitions=%d%n"
+                + "Reference fitness=%.12g | absolute tolerance=%.12g%n",
+                problemName, mode, populationSize, generations,
+                selectionSize, repetitions, referenceFitness, tolerance
+        );
+
+        for (int index = 0; index < repetitions; index++) {
+            SelectionStrategy strategy = Objects.requireNonNull(
+                    strategyFactory.get(), "The strategy factory returned null.");
+
+            Agent<T> agent = new Agent<>(
+                    individualFactory::get, populationSize, generations, selectionSize);
+
+            agent.run(mode, strategy);
+
+            double bestFitness = agent.getBest().getIndividual().getFitness();
+            int bestGeneration = agent.getBest().getGeneration();
+
+            // Also covers Agent versions that record the best before reproduction.
+            for (Individual<?> individual : agent.getPopulation()) {
+                double fitness = individual.getFitness();
+                boolean improved = minimize
+                        ? fitness < bestFitness
+                        : fitness > bestFitness;
+
+                if (improved) {
+                    bestFitness = fitness;
+                    bestGeneration = generations;
+                }
+            }
+
+            double error = Math.abs(bestFitness - referenceFitness);
+            boolean success = error <= tolerance;
+
+            TrialResult result = new TrialResult(
+                    index + 1,
+                    strategy.getClass().getSimpleName(),
+                    bestFitness,
+                    bestGeneration,
+                    error,
+                    success
+            );
+
+            results.add(result);
+            fitnessValues[index] = bestFitness;
+
+            if (success) {
+                successes++;
+            }
+
+            System.out.printf(
+                    Locale.ROOT,
+                    "Run %d | %s | best=%.12g | generation=%d"
+                    + " | error=%.12g | success=%b%n",
+                    result.repetition(), result.strategy(), result.bestFitness(),
+                    result.bestGeneration(), result.absoluteError(), result.success()
+            );
+        }
+
+        double best = minimize
+                ? Arrays.stream(fitnessValues).min().orElseThrow()
+                : Arrays.stream(fitnessValues).max().orElseThrow();
+
+        double mean = Arrays.stream(fitnessValues).average().orElseThrow();
+
+        String sampleSD = repetitions > 1
+                ? String.format(Locale.ROOT, "%.12g",
+                        sampleStandardDeviation(fitnessValues, mean))
+                : "N/A";
+
+        System.out.printf(
+                Locale.ROOT,
+                "SUMMARY | %s | %s | runs=%d | best=%.12g | mean=%.12g"
+                + " | sample SD=%s | successes=%d/%d (%.1f%%)%n",
+                problemName, results.get(0).strategy(), repetitions,
+                best, mean, sampleSD, successes, repetitions,
+                100.0 * successes / repetitions
+        );
+
+        return List.copyOf(results);
     }
 }

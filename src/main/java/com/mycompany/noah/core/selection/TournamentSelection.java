@@ -77,13 +77,6 @@ public class TournamentSelection implements SelectionStrategy {
             }
             parents[i] = bestIdx;
         }
-        
-        // Apply crossover to each consecutive pair of selected parents
-        for (int i = 0; i < numParents - 1; i += 2) {
-            Individual[] children = population[parents[i]].crossover(population[parents[i + 1]]);
-            population[parents[i]] = children[0];
-            population[parents[i + 1]] = children[1];
-        }
         return parents;
     }
 }

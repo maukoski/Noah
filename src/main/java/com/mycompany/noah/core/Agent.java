@@ -72,7 +72,8 @@ public class Agent<T extends Individual<?>> {
     public final static String RANKING = "RANKING";
 
     /**
-     * The optimization mode used by the algorithm (minimization or maximization).
+     * The optimization mode used by the algorithm (minimization or
+     * maximization).
      */
     private String optimazionalMode;
 
@@ -179,13 +180,13 @@ public class Agent<T extends Individual<?>> {
         this.optimazionalMode = optimization;
         int newIndividuasl = this.sizeSelection;
 
-        for (int i = 0; i < epoch; i++) {
+        for (int i = -1; i <= epoch; i++) {
             switch (optimization) {
                 case MINIMIZATION -> {
                     Arrays.sort(this.population);
                     if (this.best.getIndividual().getFitness() > this.population[0].getFitness()) {
                         this.best.setIndividual(this.population[0]);
-                        this.best.setGeneration(i);
+                        this.best.setGeneration(i + 1);
                     }
                 }
 
@@ -193,13 +194,13 @@ public class Agent<T extends Individual<?>> {
                     Arrays.sort(this.population, Comparator.reverseOrder());
                     if (this.best.getIndividual().getFitness() < this.population[0].getFitness()) {
                         this.best.setIndividual(this.population[0]);
-                        this.best.setGeneration(i);
+                        this.best.setGeneration(i + 1);
                     }
                 }
 
                 default -> {
                     throw new IllegalArgumentException("Illgeal optimization mode selected");
-                    
+
                 }
             }
 
@@ -207,7 +208,9 @@ public class Agent<T extends Individual<?>> {
             fitnessHistory.add(this.best.getIndividual().getFitness());
 
             // Generate the new generation with the chosen selection mode
-            this.newGeneration(newIndividuasl, selection);
+            if (i < epoch) {
+                this.newGeneration(newIndividuasl, selection);
+            }
         }
 
         // Plot the fitness evolution over generations

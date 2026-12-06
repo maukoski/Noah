@@ -81,11 +81,15 @@ public class RouletteSelection implements SelectionStrategy {
             }
         }
 
-        double total = 0;
+        double total = 0.0;
         for (double w : adjustedFitness) {
             total += w;
         }
 
+        if (total == 0.0) {
+            java.util.Arrays.fill(adjustedFitness, 1.0);
+            total = adjustedFitness.length;
+        }
         int[] parents = new int[numParents];
         for (int i = 0; i < numParents; i++) {
             double point = r.nextDouble() * total;
