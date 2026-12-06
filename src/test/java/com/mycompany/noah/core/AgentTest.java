@@ -2,35 +2,31 @@ package com.mycompany.noah.core;
 
 import com.mycompany.noah.core.selection.RouletteSelection;
 import com.mycompany.noah.core.selection.SelectionStrategy;
-import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.Iterator;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
 
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
+import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
+import org.junit.jupiter.api.Test;
 import org.knowm.xchart.XChartPanel;
 import org.knowm.xchart.XYChart;
 import org.knowm.xchart.XYSeries;
 
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
-
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 class AgentTest {
 
     /**
-     * Individual mínimo para testes.
-     * <p>
-     * O crossover devolve referências idênticas para os pais, o que faz a
-     * população permanecer com os mesmos indivíduos após a substituição. Bom
-     * para testes de smoke onde só interessa que nada exploda.
+     * Indivíduo de teste com fitness conhecido. O cruzamento devolve os
+     * próprios pais, preservando seus valores de fitness.
      */
     private static class TestIndividual extends Individual<Double> {
 
@@ -61,15 +57,16 @@ class AgentTest {
 
     private static Individual[] freshPopulation(double... fitnesses) {
         Individual[] population = new Individual[fitnesses.length];
+
         for (int i = 0; i < fitnesses.length; i++) {
             population[i] = new TestIndividual(fitnesses[i]);
         }
+
         return population;
     }
 
     /**
-     * SelectionStrategy que apenas grava as chamadas feitas pelo Agent e
-     * devolve a mesma população (não altera nada).
+     * Registra as chamadas feitas pelo Agent e devolve a população recebida.
      */
     private static class RecordingSelection implements SelectionStrategy {
 
@@ -96,8 +93,7 @@ class AgentTest {
     }
 
     /**
-     * SelectionStrategy que devolve populações pré-programadas em sequência.
-     * Útil para testar a atualização do "best-so-far" ao longo das gerações.
+     * Devolve as populações fornecidas pelo teste, em sequência.
      */
     private static class ScriptedSelection implements SelectionStrategy {
 
@@ -118,20 +114,21 @@ class AgentTest {
         public Individual<?>[] evolvePopulation(Individual<?>[] population,
                 int numParents, String optimizationMode) {
             callCount++;
+
             if (script.hasNext()) {
                 return script.next();
             }
+
             return population;
         }
     }
 
-    // -------------------------------------------------------------------------
     // Construtores e getters
-    // -------------------------------------------------------------------------
     @Test
     void supplierConstructorShouldPopulateWithRequestedSize() {
         AtomicInteger counter = new AtomicInteger(0);
-        Supplier<Individual> supplier = () -> new TestIndividual(counter.incrementAndGet());
+        Supplier<Individual> supplier
+                = () -> new TestIndividual(counter.incrementAndGet());
 
         Agent agent = new Agent(supplier, 5, 10, 3);
 
@@ -174,9 +171,7 @@ class AgentTest {
         assertNull(agent.getBest());
     }
 
-    // -------------------------------------------------------------------------
-    // run() — comportamento determinístico
-    // -------------------------------------------------------------------------
+    // Execução e ordenação da população
     @Test
     void runShouldCallEvolvePopulationOncePerEpoch() {
         Individual[] population = freshPopulation(10.0, 20.0, 30.0);
@@ -213,14 +208,6 @@ class AgentTest {
 
     @Test
     void runShouldSortDescendingForMaximizationBeforeSelection() {
-        /*
-         * O Agent ordena a população antes de chamar a SelectionStrategy.
-         * Como a estratégia recebe o mesmo array (referência), é possível
-         * inspecionar a ordenação através dela.
-         *
-         * Requer que Individual implemente Comparable (o que o
-         * Arrays.sort(population) no run exige).
-         */
         Individual[] population = freshPopulation(10.0, 100.0, 30.0, 50.0);
         RecordingSelection selection = new RecordingSelection();
         Agent agent = new Agent(population.length, 1, 2, population);
@@ -253,9 +240,7 @@ class AgentTest {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // run() — best-so-far
-    // -------------------------------------------------------------------------
+    // Melhor indivíduo observado
     @Test
     void runShouldFindBestIndividualForMaximization() {
         Individual[] population = freshPopulation(10.0, 50.0, 100.0, 30.0);
@@ -284,13 +269,6 @@ class AgentTest {
 
     @Test
     void runShouldRememberBestAcrossEpochsWhenPopulationChanges() {
-        /*
-         * Geração 0 -> fitness 100
-         * Geração 1 -> fitness 200   (novo melhor)
-         * Geração 2 -> fitness 150   (não supera)
-         *
-         * O best deve ficar em 200, na geração 1.
-         */
         Individual<?>[] gen0 = {new TestIndividual(100.0)};
         Individual<?>[] gen1 = {new TestIndividual(200.0)};
         Individual<?>[] gen2 = {new TestIndividual(150.0)};
@@ -306,10 +284,6 @@ class AgentTest {
 
     @Test
     void runShouldKeepInitialBestForMinimizationWhenNoImprovementOccurs() {
-        /*
-         * Todos os fitness pioram a cada geração — o best inicial
-         * permanece inalterado.
-         */
         Individual<?>[] gen0 = {new TestIndividual(10.0)};
         Individual<?>[] gen1 = {new TestIndividual(50.0)};
         Individual<?>[] gen2 = {new TestIndividual(100.0)};
@@ -341,10 +315,6 @@ class AgentTest {
 
     @Test
     void runShouldResetBestOnEachCall() {
-        /*
-         * run() cria um novo Best no início. Uma segunda chamada não deve
-         * "carregar" o best da primeira.
-         */
         Individual[] population = freshPopulation(10.0, 50.0, 100.0);
         RecordingSelection selection = new RecordingSelection();
         Agent agent = new Agent(population.length, 3, 2, population);
@@ -360,13 +330,12 @@ class AgentTest {
         assertEquals(100.0, secondBest.getIndividual().getFitness(), 0.001);
     }
 
-    // -------------------------------------------------------------------------
-    // reset()
-    // -------------------------------------------------------------------------
+    // Reinicialização do agente
     @Test
     void resetShouldRecreatePopulationWhenSupplierWasProvided() {
         AtomicInteger counter = new AtomicInteger(0);
-        Supplier<Individual> supplier = () -> new TestIndividual(counter.incrementAndGet());
+        Supplier<Individual> supplier
+                = () -> new TestIndividual(counter.incrementAndGet());
 
         Agent agent = new Agent(supplier, 3, 5, 2);
         Individual[] before = agent.getPopulation().clone();
@@ -383,26 +352,15 @@ class AgentTest {
 
     @Test
     void resetShouldThrowWhenSupplierWasNotProvided() {
-        /*
-         * Este comportamento é uma limitação da classe atual:
-         * construtores que recebem um array não definem individualSupplier,
-         * então reset() cai em NPE ao tentar chamar .get() no supplier nulo.
-         */
         Individual[] population = freshPopulation(10.0, 20.0);
         Agent agent = new Agent(population.length, 5, 2, population);
 
         assertThrows(NullPointerException.class, agent::reset);
     }
 
-    // -------------------------------------------------------------------------
-    // Teste de integração leve
-    // -------------------------------------------------------------------------
+    // Integração com uma estratégia real
     @Test
     void runShouldWorkEndToEndWithRealSelectionStrategy() {
-        /*
-         * Smoke test: verifica que o pipeline Agent + SelectionStrategy real
-         * não lança exceção e produz um best não nulo.
-         */
         Individual[] population = freshPopulation(100.0, 50.0, 10.0, 70.0, 30.0);
         Agent agent = new Agent(population.length, 5, 4, population);
 
@@ -411,12 +369,9 @@ class AgentTest {
         assertNotNull(agent.getBest());
         assertNotNull(agent.getBest().getIndividual());
         assertTrue(agent.getBest().getGeneration() >= 0);
-        assertTrue(agent.getBest().getGeneration() < 5);
+        assertTrue(agent.getBest().getGeneration() <= agent.getEpoch());
     }
 
-    // -------------------------------------------------------------------------
-    // Constantes públicas
-    // -------------------------------------------------------------------------
     @Test
     void publicConstantsShouldHaveExpectedValues() {
         assertEquals("MINIMIZATION", Agent.MINIMIZATION);
@@ -427,21 +382,29 @@ class AgentTest {
     }
 
     @Test
-    void plotFitnessHistoryShouldDisplayBestFitnessForEachGeneration() throws Exception {
-        assumeFalse(GraphicsEnvironment.isHeadless(), "A graphical display is required");
+    void plotFitnessHistoryShouldDisplayBestFitnessForEachGeneration()
+            throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(),
+                "A graphical display is required");
 
-        Agent<TestIndividual> agent = new Agent<>(2, 3, 2, freshPopulation(10.0, 12.0));
+        Agent<TestIndividual> agent
+                = new Agent<>(2, 3, 2, freshPopulation(10.0, 12.0));
+
+        // Uma execução: geração inicial e três gerações produzidas.
         agent.run(Agent.MINIMIZATION, new ScriptedSelection(
                 freshPopulation(3.0, 8.0),
-                freshPopulation(7.0, 9.0)));
+                freshPopulation(7.0, 9.0),
+                freshPopulation(1.0, 6.0)));
 
         SwingUtilities.invokeAndWait(() -> {
             List<Frame> previousFrames = Arrays.asList(Frame.getFrames());
+
             try {
                 agent.plotFitnessHistory();
 
                 JFrame frame = Arrays.stream(Frame.getFrames())
-                        .filter(f -> !previousFrames.contains(f) && f instanceof JFrame)
+                        .filter(f -> !previousFrames.contains(f)
+                                && f instanceof JFrame)
                         .map(JFrame.class::cast)
                         .filter(f -> "Fitness Plot".equals(f.getTitle()))
                         .findFirst()
@@ -458,8 +421,8 @@ class AgentTest {
 
                 XYSeries series = chart.getSeriesMap().get("Best Fitness");
                 assertNotNull(series);
-                assertArrayEquals(new double[]{0, 1, 2}, series.getXData());
-                assertArrayEquals(new double[]{10, 3, 3}, series.getYData());
+                assertArrayEquals(new double[]{0, 1, 2, 3}, series.getXData());
+                assertArrayEquals(new double[]{10, 3, 3, 1}, series.getYData());
             } finally {
                 for (Frame frame : Frame.getFrames()) {
                     if (!previousFrames.contains(frame)) {
@@ -472,7 +435,8 @@ class AgentTest {
 
     @Test
     void runShouldRejectInvalidOptimizationMode() {
-        Agent<TestIndividual> agent = new Agent<>(2, 1, 2, freshPopulation(10.0, 12.0));
+        Agent<TestIndividual> agent
+                = new Agent<>(2, 1, 2, freshPopulation(10.0, 12.0));
         RecordingSelection selection = new RecordingSelection();
 
         assertThrows(IllegalArgumentException.class,

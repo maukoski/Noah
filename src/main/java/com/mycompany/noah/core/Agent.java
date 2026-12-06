@@ -180,13 +180,13 @@ public class Agent<T extends Individual<?>> {
         this.optimazionalMode = optimization;
         int newIndividuasl = this.sizeSelection;
 
-        for (int i = -1; i <= epoch; i++) {
+        for (int i = 0; i <= epoch; i++) {
             switch (optimization) {
                 case MINIMIZATION -> {
                     Arrays.sort(this.population);
                     if (this.best.getIndividual().getFitness() > this.population[0].getFitness()) {
                         this.best.setIndividual(this.population[0]);
-                        this.best.setGeneration(i + 1);
+                        this.best.setGeneration(i);
                     }
                 }
 
@@ -194,7 +194,7 @@ public class Agent<T extends Individual<?>> {
                     Arrays.sort(this.population, Comparator.reverseOrder());
                     if (this.best.getIndividual().getFitness() < this.population[0].getFitness()) {
                         this.best.setIndividual(this.population[0]);
-                        this.best.setGeneration(i + 1);
+                        this.best.setGeneration(i);
                     }
                 }
 

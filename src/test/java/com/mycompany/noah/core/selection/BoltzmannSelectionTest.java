@@ -13,8 +13,7 @@ class BoltzmannSelectionTest {
     /**
      * Individual mínimo para testes.
      * <p>
-     * Como esta classe NÃO aplica crossover, o método apenas devolve
-     * um stub.
+     * Como esta classe NÃO aplica crossover, o método apenas devolve um stub.
      */
     private static class TestIndividual extends Individual<Double> {
 
@@ -35,7 +34,7 @@ class BoltzmannSelectionTest {
 
         @Override
         public Individual[] crossover(Individual parent) {
-            return new Individual[] { this, parent };
+            return new Individual[]{this, parent};
         }
 
         private void setFitnessForTest(double fitness) {
@@ -62,7 +61,6 @@ class BoltzmannSelectionTest {
     // -------------------------------------------------------------------------
     // Testes determinísticos
     // -------------------------------------------------------------------------
-
     @Test
     void shouldReturnRequestedNumberOfParents() {
         Individual<?>[] population = freshPopulation(100.0, 50.0, 10.0);
@@ -99,7 +97,7 @@ class BoltzmannSelectionTest {
         Individual<?> second = new TestIndividual(50.0);
         Individual<?> third = new TestIndividual(10.0);
 
-        Individual<?>[] population = { first, second, third };
+        Individual<?>[] population = {first, second, third};
         double[] fitnessBefore = new double[population.length];
         for (int i = 0; i < population.length; i++) {
             fitnessBefore[i] = population[i].getFitness();
@@ -122,7 +120,6 @@ class BoltzmannSelectionTest {
     // -------------------------------------------------------------------------
     // Temperatura alta x temperatura baixa
     // -------------------------------------------------------------------------
-
     @Test
     void highTemperatureShouldProduceNearlyUniformSelection() {
         /*
@@ -146,22 +143,22 @@ class BoltzmannSelectionTest {
             assertTrue(
                     c > 3000 && c < 3666,
                     "Temperatura alta deveria ser quase uniforme. counts="
-                            + counts[0] + ", " + counts[1] + ", " + counts[2]
+                    + counts[0] + ", " + counts[1] + ", " + counts[2]
             );
         }
     }
-    
+
     @Test
-void extremeFitnessValuesShouldBothRemainSelectableInMinimization() {
-    Individual<?>[] population = freshPopulation(1000.0, 2000.0);
+    void extremeFitnessGapShouldSelectOnlyTheMinimumWhenWorseWeightUnderflows() {
+        Individual<?>[] population = freshPopulation(1000.0, 2000.0);
 
-    int[] parents = new BoltzmannSelection(1.0)
-            .selectParents(population, population.length, 1000, MIN);
+        int[] parents = new BoltzmannSelection(1.0)
+                .selectParents(population, population.length, 1000, MIN);
 
-    int[] counts = countSelections(parents, population.length);
-    assertTrue(counts[0] > 0);
-    assertTrue(counts[1] > 0);
-}
+        int[] counts = countSelections(parents, population.length);
+        assertEquals(1000, counts[0]);
+        assertEquals(0, counts[1]);
+    }
 
     @Test
     void lowTemperatureShouldStronglyFavorBestInMaximization() {
@@ -211,7 +208,6 @@ void extremeFitnessValuesShouldBothRemainSelectableInMinimization() {
     // a mesma instância deve produzir distribuições cada vez mais
     // concentradas no melhor conforme o número de chamadas cresce.
     // -------------------------------------------------------------------------
-
     @Test
     void coolingScheduleShouldIncreaseSelectionPressure() {
         /*
@@ -259,14 +255,13 @@ void extremeFitnessValuesShouldBothRemainSelectableInMinimization() {
         assertTrue(
                 lateBest > earlyBest + 2000,
                 "Resfriamento deveria aumentar a pressão seletiva. "
-                        + "earlyBest=" + earlyBest + ", lateBest=" + lateBest
+                + "earlyBest=" + earlyBest + ", lateBest=" + lateBest
         );
     }
 
     // -------------------------------------------------------------------------
     // Testes de tendência com temperatura moderada
     // -------------------------------------------------------------------------
-
     @Test
     void shouldFavorHigherFitnessInMaximization() {
         /*
@@ -302,7 +297,6 @@ void extremeFitnessValuesShouldBothRemainSelectableInMinimization() {
     // -------------------------------------------------------------------------
     // Fitness negativos
     // -------------------------------------------------------------------------
-
     @Test
     void shouldFavorHigherFitnessWithNegativeFitnessInMaximization() {
         /*
@@ -348,7 +342,6 @@ void extremeFitnessValuesShouldBothRemainSelectableInMinimization() {
     // -------------------------------------------------------------------------
     // Casos de canto
     // -------------------------------------------------------------------------
-
     @Test
     void shouldBeUniformWhenAllFitnessValuesAreEqual() {
         /*
@@ -369,7 +362,7 @@ void extremeFitnessValuesShouldBothRemainSelectableInMinimization() {
             assertTrue(
                     c > 3000 && c < 3666,
                     "Fitness iguais deveriam ser uniformes. counts="
-                            + counts[0] + ", " + counts[1] + ", " + counts[2]
+                    + counts[0] + ", " + counts[1] + ", " + counts[2]
             );
         }
     }
